@@ -47,6 +47,7 @@ const RANGE_SEP = /\s*[~∼～〜-]\s*/;
 /** Remove Markdown markup that kordoc emits, keeping the words. */
 export function cleanLine(line: string): string {
   return line
+    .normalize("NFKC")
     .replace(/^\s{0,3}#{1,6}\s+/, "")
     .replace(/\*\*|__|`/g, "")
     .replace(/^\s*>\s?/, "")
@@ -97,19 +98,39 @@ function actionsIn(sentence: string): string[] {
   return ACTION_WORDS.filter((w) => sentence.includes(w));
 }
 
+type Role =
+  | { kind: "deadline"; shiftDays: number; flags: string[] }
+  | { kind: "range-start" };
+
+// Optional clock time written between a date and its deadline marker.
+const TIME_GAP = "(?:\\s*(?:오전|오후)?\\s*\\d{1,2}\\s*(?::\\s*\\d{2}|시(?:\\s*\\d{1,2}\\s*분|\\s*반)?))?";
+const AFTER_DEADLINE = new RegExp(`^${TIME_GAP}\\s*(익일|다음\\s*날)?\\s*(전)?\\s*(까지|한(?=\\s|$)|마감)`);
+
 /** Is this date written as the end point of a deadline? */
-function deadlineRole(sentence: string, hit: DateHit, next: DateHit | undefined): "deadline" | "range-start" | null {
-  const after = sentence.slice(hit.end, hit.end + 24);
-  if (/^\s*(?:\(?[^)]{0,3}\)?\s*)?(?:(?:오전|오후)?\s*\d{1,2}\s*(?::\s*\d{2}|시(?:\s*\d{1,2}\s*분|\s*반)?)\s*)?까지/.test(after)) {
-    return "deadline";
+function deadlineRole(sentence: string, hit: DateHit, next: DateHit | undefined): Role | null {
+  const m = sentence.slice(hit.end, hit.end + 30).match(AFTER_DEADLINE);
+  if (m) {
+    const flags: string[] = [];
+    if (m[1]) flags.push(`"${m[1]}" 표현: 적힌 날짜의 다음 날로 계산함`);
+    if (m[2]) flags.push(`"전까지" 표현: 적힌 날짜 전날이 마감일 수 있음`);
+    return { kind: "deadline", shiftDays: m[1] ? 1 : 0, flags };
   }
   // "A ~ B" range: the end of a 신청/제출 기간 is the deadline.
   if (next && RANGE_SEP.test(sentence.slice(hit.end, next.start)) && sentence.slice(hit.end, next.start).trim().length <= 3) {
-    return "range-start";
+    return { kind: "range-start" };
   }
   const before = sentence.slice(Math.max(0, hit.start - 16), hit.start);
-  if (DEADLINE_LABEL.test(before)) return "deadline";
+  if (DEADLINE_LABEL.test(before)) return { kind: "deadline", shiftDays: 0, flags: [] };
   return null;
+}
+
+/** Deadline wording with no date, e.g. "기한 내", "즉시", "조속히". */
+const UNDATED_DEADLINE = /(기한\s*내|기간\s*내|즉시|조속히|지체\s*없이|기한\s*엄수)/;
+
+function addDays(iso: string, days: number): string {
+  if (!days) return iso;
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 function timeAfter(sentence: string, hit: DateHit): string | null {
@@ -143,24 +164,27 @@ export function extractFromText(text: string): DocumentInfo {
   for (const sentence of toSentences(bodyLines)) {
     if (/^(\d+\.\s*)?관\s*련\s*[:：]/.test(sentence)) continue;
     const dates = findDates(sentence, ref);
+    let dated = false;
     dates.forEach((hit, i) => {
       const role = deadlineRole(sentence, hit, dates[i + 1]);
       if (!role) return;
-      const target = role === "range-start" ? dates[i + 1]! : hit;
-      const flags: string[] = [];
+      dated = true;
+      const target = role.kind === "range-start" ? dates[i + 1]! : hit;
+      const flags: string[] = role.kind === "deadline" ? [...role.flags] : [];
       if (target.yearInferred) flags.push("연도 추정(시행일 기준)");
       if (target.weekdayMismatch) {
         flags.push(
           `요일 불일치: 문서 (${target.writtenWeekday}), 달력 (${weekdayOf(target.year, target.month, target.day)})`,
         );
       }
-      if (issue.date && target.iso < issue.date.iso) flags.push("기한이 시행일보다 이름");
+      const date = addDays(target.iso, role.kind === "deadline" ? role.shiftDays : 0);
+      if (issue.date && date < issue.date.iso) flags.push("기한이 시행일보다 이름");
       const time = timeAfter(sentence, target);
-      const key = `${target.iso}|${time}|${sentence}`;
+      const key = `${date}|${time}|${sentence}`;
       if (seen.has(key)) return;
       seen.add(key);
       items.push({
-        date: target.iso,
+        date,
         time,
         actions: actionsIn(sentence),
         evidence: sentence,
@@ -168,6 +192,17 @@ export function extractFromText(text: string): DocumentInfo {
         status: flags.length ? NEEDS_CHECK : "ok",
       });
     });
+    const undated = sentence.match(UNDATED_DEADLINE);
+    if (!dated && undated && actionsIn(sentence).length) {
+      items.push({
+        date: null,
+        time: null,
+        actions: actionsIn(sentence),
+        evidence: sentence,
+        flags: [`날짜 없는 기한 표현: "${undated[1]}"`],
+        status: NEEDS_CHECK,
+      });
+    }
   }
 
   if (items.length === 0) {
