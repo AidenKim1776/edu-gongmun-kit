@@ -6,4 +6,10 @@ A local toolkit for official documents (*gongmun*) in Korean education-sector pu
 
 Status: early development (private).
 
-Licence: MIT. See [LICENSE](LICENSE).
+## 라이선스 · Licence
+
+Copyright (C) 2026 Aiden Kim
+
+GNU Affero General Public License v3.0 (AGPL-3.0-only). 기관 내부에서 자유롭게 쓸 수 있습니다. 고쳐서 배포하거나 네트워크 서비스로 제공할 때는 같은 라이선스로 소스를 공개해야 합니다. 전문은 [LICENSE](LICENSE)를 보십시오.
+
+Free to use within any organisation. If you distribute a modified version or offer it as a network service, you must release its source under the same licence. See [LICENSE](LICENSE) for the full text.

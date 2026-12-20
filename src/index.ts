@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Aiden Kim
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { parse } from "kordoc";

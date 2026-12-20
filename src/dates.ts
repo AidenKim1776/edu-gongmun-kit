@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Aiden Kim
 /**
  * Date and time recognition for Korean official documents (공문).
  *

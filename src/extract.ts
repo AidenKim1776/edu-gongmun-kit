@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Aiden Kim
 /**
  * Rule-based extraction of deadlines and tasks from the text of a Korean
  * official document (공문). No network, no model: the same input always

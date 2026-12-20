@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Aiden Kim
 /**
  * CSV and iCalendar (RFC 5545) writers for extracted deadlines.
  */

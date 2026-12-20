@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Aiden Kim
 import { writeFile } from "node:fs/promises";
 import { extractFromFile, toCsv, toIcs, type SourcedDocument } from "./index.js";
 
