@@ -1,0 +1,35 @@
+name: 놓친 표현 · Missed expression
+description: 기한이나 날짜를 잘못 읽었거나 놓쳤을 때 · A deadline or date was missed or misread
+labels: [expression]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **공문 원본, 실제 기관명, 사람 이름, 연락처를 올리지 마십시오.** 문제가 된 표현만 세부 내용을 바꾸어 적어 주십시오.
+        **Do not post real documents, organisation names, people's names or contact details.** Quote only the wording, with invented details.
+  - type: textarea
+    id: wording
+    attributes:
+      label: 문제가 된 표현 · The wording
+      placeholder: "예: …2027. 3. 2.(화)까지 도착분에 한함"
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: 도구가 낸 결과 · What the tool produced
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 결과 · What you expected
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 확인 · Check
+      options:
+        - label: 실제 공문 내용이나 개인정보를 넣지 않았습니다. · I have not included real document content or personal data.
+          required: true

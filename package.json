@@ -1,6 +1,6 @@
 {
   "name": "edu-gongmun-kit",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Local toolkit for official documents (gongmun) in Korean education-sector public bodies.",
   "license": "AGPL-3.0-only",

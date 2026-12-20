@@ -32,9 +32,7 @@ jobs:
         run: |
           $name = "edu-gongmun-windows-x64"
           New-Item -ItemType Directory -Force $name | Out-Null
-          Copy-Item release/edu-gongmun.exe, release/hayro-pdf.wasm, LICENSE, scripts/사용법.txt $name
-          Copy-Item node_modules/kordoc/LICENSE "$name/LICENSE-kordoc"
-          if (Test-Path node_modules/kordoc/NOTICE) { Copy-Item node_modules/kordoc/NOTICE "$name/NOTICE-kordoc" }
+          Copy-Item release/edu-gongmun.exe, release/hayro-pdf.wasm, build/THIRD_PARTY_NOTICES.txt, LICENSE, scripts/사용법.txt $name
           Compress-Archive -Path "$name/*" -DestinationPath "$name.zip" -Force
           (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Out-File -Encoding ascii "$name.zip.sha256"
       - uses: actions/upload-artifact@v4
